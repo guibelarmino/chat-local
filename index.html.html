@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat IA - Grupo Local</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 500px;
+            max-height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: white;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4CAF50;
+        }
+
+        .status-indicator.offline {
+            background: #f44336;
+        }
+
+        /* Formulário inicial */
+        .form-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .form-content {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .form-content h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+
+        .form-content p {
+            color: #666;
+            line-height: 1.5;
+            font-size: 0.95em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #333;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .start-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .start-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .returning-user {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+
+        .returning-user button {
+            background: transparent;
+            color: #667eea;
+            border: 2px solid #667eea;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+            margin: 2px;
+        }
+
+        .returning-user button:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* Tela de chat */
+        .chat-screen {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .user-info {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .user-info span {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .user-info button {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+
+        .user-info button:hover {
+            background: rgba(220, 53, 69, 0.1);
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 15px 20px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: #f8f9fa;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-bubble {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .input-container {
+            padding: 15px 20px 20px 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            flex-shrink: 0;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #eee;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-button {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            max-width: 80px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                width: 100%;
+                max-height: 95vh;
+                border-radius: 15px;
+            }
+            
+            .form-screen {
+                padding: 20px;
+            }
+            
+            .form-content h2 {
+                font-size: 1.5em;
+            }
+            
+            .form-content p {
+                font-size: 0.9em;
+            }
+            
+            .form-group {
+                margin-bottom: 12px;
+            }
+            
+            .form-group input {
+                padding: 12px;
+                font-size: 16px; /* Evita zoom no iOS */
+            }
+            
+            .start-button {
+                padding: 14px 30px;
+                font-size: 16px;
+            }
+            
+            .returning-user button {
+                padding: 10px 16px;
+                font-size: 14px;
+                display: block;
+                width: 100%;
+                margin: 5px 0;
+            }
+            
+            .messages-container {
+                padding: 10px 15px;
+            }
+            .input-container {
+                padding: 10px 15px 15px 15px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .form-screen {
+                padding: 15px;
+            }
+            
+            .container {
+                border-radius: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <h1>Grupo Local</h1>
+            <p>Assistente IA para Cotações</p>
+        </div>
+        
+        <!-- Tela do formulário -->
+        <div class="form-screen" id="formScreen">
+            <div class="form-content">
+                <h2>Bem-vindo!</h2>
+                <p>Para começar nossa conversa, preciso de algumas informações básicas:</p>
+            </div>
+            
+            <form id="userForm">
+                <div class="form-group">
+                    <label for="userName">Nome completo:</label>
+                    <input type="text" id="userName" required placeholder="Digite seu nome">
+                </div>
+                
+                <div class="form-group">
+                    <label for="userEmail">E-mail:</label>
+                    <input type="email" id="userEmail" required placeholder="seu.email@exemplo.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="userPhone">Telefone:</label>
+                    <input type="tel" id="userPhone" placeholder="(11) 99999-9999">
+                </div>
+                
+                <div class="form-group">
+                    <label for="userCompany">Empresa (opcional):</label>
+                    <input type="text" id="userCompany" placeholder="Nome da empresa">
+                </div>
+                
+                <button type="submit" class="start-button">Iniciar Conversa</button>
+            </form>
+            
+            <div class="returning-user">
+                <button type="button" onclick="continueExistingSession()">Continuar conversa anterior</button>
+            </div>
+        </div>
+        
+        <!-- Tela do chat -->
+        <div class="chat-screen" id="chatScreen">
+            <div class="user-info">
+                <span id="currentUser"></span>
+                <button onclick="resetSession()">Nova conversa</button>
+            </div>
+            
+            <div class="messages-container" id="messagesContainer">
+                <div class="welcome-message">
+                    <div class="message assistant">
+                        <div class="message-bubble">
+                            Olá! Sou seu assistente virtual do Grupo Local. Como posso ajudá-lo hoje?
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+            
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        class="message-input" 
+                        placeholder="Digite sua mensagem..."
+                        maxlength="500"
+                    >
+                    <button id="sendButton" class="send-button" onclick="sendMessage()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configurações
+        const WEBHOOK_URL = 'https://webhook.vaexdigital.com/webhook/chat-web';
+        
+        // Elementos DOM
+        const formScreen = document.getElementById('formScreen');
+        const chatScreen = document.getElementById('chatScreen');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const currentUserSpan = document.getElementById('currentUser');
+
+        // Variáveis globais
+        let sessionData = null;
+
+        // Gerenciamento de LocalStorage (mais confiável que cookies)
+        function saveSession(data) {
+            try {
+                localStorage.setItem('grupoLocalSession', JSON.stringify(data));
+                return true;
+            } catch (error) {
+                console.error('Erro ao salvar sessão:', error);
+                return false;
+            }
+        }
+
+        function getSession() {
+            try {
+                const data = localStorage.getItem('grupoLocalSession');
+                return data ? JSON.parse(data) : null;
+            } catch (error) {
+                console.error('Erro ao recuperar sessão:', error);
+                return null;
+            }
+        }
+
+        function deleteSession() {
+            try {
+                localStorage.removeItem('grupoLocalSession');
+                return true;
+            } catch (error) {
+                console.error('Erro ao deletar sessão:', error);
+                return false;
+            }
+        }
+
+        // Gerar session_id único baseado nos dados do usuário
+        function generateSessionId(email) {
+            const timestamp = Date.now();
+            const hash = btoa(email).replace(/[^a-zA-Z0-9]/g, '');
+            return `web_${hash}_${timestamp}`;
+        }
+
+        // Inicialização
+        function init() {
+            const savedSession = getSession();
+            if (savedSession && savedSession.email) {
+                showReturningUserOption(savedSession);
+            }
+            updateStatus(true);
+        }
+
+        function showReturningUserOption(savedSession) {
+            const returningDiv = document.querySelector('.returning-user');
+            returningDiv.innerHTML = `
+                <p style="margin-bottom: 10px; color: #666; font-size: 14px;">
+                    Encontramos uma conversa anterior para:<br>
+                    <strong>${savedSession.name}</strong> (${savedSession.email})
+                </p>
+                <button type="button" onclick="continueExistingSession()">Continuar conversa anterior</button>
+                <button type="button" onclick="startNewSession()" style="margin-left: 10px; background: transparent; color: #999;">Nova conversa</button>
+            `;
+        }
+
+        // Gerenciamento de sessão
+        function continueExistingSession() {
+            const savedSession = getSession();
+            if (savedSession) {
+                sessionData = savedSession;
+                showChatScreen();
+            } else {
+                alert('Nenhuma sessão anterior encontrada.');
+            }
+        }
+
+        function startNewSession() {
+            deleteSession();
+            location.reload();
+        }
+
+        function resetSession() {
+            if (confirm('Tem certeza que deseja iniciar uma nova conversa? O histórico atual será perdido.')) {
+                deleteSession();
+                location.reload();
+            }
+        }
+
+        // Formulário
+        document.getElementById('userForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                name: document.getElementById('userName').value.trim(),
+                email: document.getElementById('userEmail').value.trim(),
+                phone: document.getElementById('userPhone').value.trim(),
+                company: document.getElementById('userCompany').value.trim(),
+                session_id: null,
+                created_at: new Date().toISOString()
+            };
+
+            if (!formData.name || !formData.email) {
+                alert('Por favor, preencha nome e e-mail.');
+                return;
+            }
+
+            formData.session_id = generateSessionId(formData.email);
+            sessionData = formData;
+            
+            saveSession(formData);
+            showChatScreen();
+        });
+
+        function showChatScreen() {
+            formScreen.style.display = 'none';
+            chatScreen.style.display = 'flex';
+            currentUserSpan.textContent = `${sessionData.name} (${sessionData.email})`;
+            messageInput.focus();
+        }
+
+        // Chat
+        function addMessage(text, isUser = false) {
+            // Remover mensagem de boas-vindas se existir
+            const welcomeMessage = messagesContainer.querySelector('.welcome-message');
+            if (welcomeMessage) {
+                welcomeMessage.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+            bubbleDiv.textContent = text;
+            
+            messageDiv.appendChild(bubbleDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            // Scroll suave para o final
+            setTimeout(() => {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 100);
+        }
+
+        function showTyping(show = true) {
+            typingIndicator.style.display = show ? 'block' : 'none';
+            if (show) {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+        }
+
+        function updateStatus(online = true) {
+            statusIndicator.className = `status-indicator ${online ? '' : 'offline'}`;
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !sessionData) return;
+
+            addMessage(message, true);
+            messageInput.value = '';
+            sendButton.disabled = true;
+            showTyping(true);
+
+            try {
+                const payload = {
+                    message: message,
+                    session_id: sessionData.session_id,
+                    user_info: {
+                        name: sessionData.name,
+                        email: sessionData.email,
+                        phone: sessionData.phone,
+                        company: sessionData.company
+                    },
+                    timestamp: new Date().toISOString(),
+                    date_info: {
+                        date: new Date().toLocaleDateString('pt-BR'),
+                        time: new Date().toLocaleTimeString('pt-BR'),
+                        day_of_week: new Date().toLocaleDateString('pt-BR', { weekday: 'long' }),
+                        full_datetime: new Date().toLocaleString('pt-BR')
+                    }
+                };
+
+                console.log('Enviando payload:', payload);
+
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+
+                const responseText = await response.text();
+                console.log('Response text:', responseText);
+
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('Erro ao parsear JSON:', parseError);
+                    console.log('Resposta recebida (não é JSON válido):', responseText);
+                    throw new Error('Resposta não é um JSON válido');
+                }
+
+                console.log('Data parsed:', data);
+                
+                showTyping(false);
+                
+                const aiResponse = data.response || data.output || responseText || 'Desculpe, não consegui processar sua mensagem.';
+                addMessage(aiResponse);
+                updateStatus(true);
+
+            } catch (error) {
+                console.error('Erro ao enviar mensagem:', error);
+                showTyping(false);
+                addMessage('Desculpe, ocorreu um erro. Tente novamente em alguns instantes.');
+                updateStatus(false);
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        // Event listeners
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        messageInput.addEventListener('input', function() {
+            sendButton.disabled = !this.value.trim();
+        });
+
+        // Inicializar quando carregar
+        window.addEventListener('load', init);
+
+        // Verificar conexão periodicamente
+        setInterval(() => {
+            fetch(WEBHOOK_URL, { method: 'HEAD' })
+                .then(() => updateStatus(true))
+                .catch(() => updateStatus(false));
+        }, 30000);
+    </script>
+</body>
+</html>
